@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <ArduinoOTA.h>
 #include "esp_camera.h"
 #include <WiFi.h>
 
@@ -36,8 +37,9 @@
 // ===========================
 // Enter your WiFi credentials
 // ===========================
-const char* ssid = "blackcrow_01";
-const char* password = "8001017170";
+const char* ssid = "blackcrow_prod01";
+const char* password = "e2aVwqCtfc5EsgGE852E";
+const char* otaPassword = "myOTAPassword";
 
 void startCameraServer();
 void setupLedFlash(int pin);
@@ -143,14 +145,32 @@ void setup() {
   Serial.println("");
   Serial.println("WiFi connected");
 
+  ArduinoOTA.setHostname("camerawebserver");
+  ArduinoOTA.setPassword(otaPassword);
+  ArduinoOTA
+    .onStart([]() {
+      Serial.println("Starting OTA firmware update");
+    })
+    .onEnd([]() {
+      Serial.println("\nOTA update complete");
+    })
+    .onProgress([](unsigned int progress, unsigned int total) {
+      Serial.printf("OTA progress: %u%%\r", (progress * 100U) / total);
+    })
+    .onError([](ota_error_t error) {
+      Serial.printf("\nOTA error [%u]\n", error);
+    });
+  ArduinoOTA.begin();
+
   startCameraServer();
 
   Serial.print("Camera Ready! Use 'http://");
   Serial.print(WiFi.localIP());
   Serial.println("' to connect");
+  Serial.println("OTA Ready! Hostname: camerawebserver.local");
 }
 
 void loop() {
-  // Do nothing. Everything is done in another task by the web server
-  delay(10000);
+  ArduinoOTA.handle();
+  delay(10);
 }
