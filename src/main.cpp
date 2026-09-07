@@ -41,8 +41,42 @@ const char* ssid = "blackcrow_prod01";
 const char* password = "e2aVwqCtfc5EsgGE852E";
 const char* otaPassword = "myOTAPassword";
 
+constexpr unsigned long WIFI_RECONNECT_INTERVAL_MS = 5000;
+unsigned long lastWiFiReconnectAttempt = 0;
+wl_status_t previousWiFiStatus = WL_IDLE_STATUS;
+
 void startCameraServer();
 void setupLedFlash(int pin);
+
+void maintainWiFi() {
+  const wl_status_t currentStatus = WiFi.status();
+
+  if (currentStatus == WL_CONNECTED) {
+    if (previousWiFiStatus != WL_CONNECTED) {
+      Serial.print("WiFi reconnected. IP address: ");
+      Serial.println(WiFi.localIP());
+    }
+    previousWiFiStatus = currentStatus;
+    return;
+  }
+
+  if (previousWiFiStatus == WL_CONNECTED) {
+    Serial.println("WiFi connection lost");
+  }
+  previousWiFiStatus = currentStatus;
+
+  const unsigned long now = millis();
+  if (now - lastWiFiReconnectAttempt < WIFI_RECONNECT_INTERVAL_MS) {
+    return;
+  }
+
+  lastWiFiReconnectAttempt = now;
+  Serial.println("Attempting WiFi reconnection...");
+  if (!WiFi.reconnect()) {
+    WiFi.disconnect(false, false);
+    WiFi.begin(ssid, password);
+  }
+}
 
 void setup() {
   Serial.begin(115200);
@@ -135,13 +169,17 @@ void setup() {
   setupLedFlash(LED_GPIO_NUM);
 #endif
 
-  WiFi.begin(ssid, password);
+  WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);
+  WiFi.setAutoReconnect(true);
+  WiFi.begin(ssid, password);
 
   while (WiFi.status() != WL_CONNECTED) {
+    maintainWiFi();
     delay(500);
     Serial.print(".");
   }
+  previousWiFiStatus = WL_CONNECTED;
   Serial.println("");
   Serial.println("WiFi connected");
 
@@ -171,6 +209,7 @@ void setup() {
 }
 
 void loop() {
+  maintainWiFi();
   ArduinoOTA.handle();
   delay(10);
 }

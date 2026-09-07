@@ -17,7 +17,9 @@ ESP-WROVER-KIT camera board.
    ```
 
 The serial monitor runs at 115200 baud. After connecting to Wi-Fi, the device
-prints the camera web-server URL.
+prints the camera web-server URL. If the Wi-Fi connection is interrupted, the
+device detects it and retries the connection every five seconds while keeping
+the camera server and OTA handler running.
 
 ## OTA updates
 
